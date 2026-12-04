@@ -37,6 +37,7 @@ class MedicationViewSet(viewsets.ModelViewSet):
         return (
             self.get_pet().medications
             .annotate(ended=Case(When(Q(end_date__lt=today), then=1), default=0, output_field=IntegerField()))
+            .select_related("visit")  # PET-11: "From the visit on …" without a query per medicine
             .prefetch_related(Prefetch("doses", queryset=todays_doses))
             .order_by("ended", "name", "id")
         )

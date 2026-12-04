@@ -90,6 +90,7 @@ urlpatterns = [
     path("api/pets/<int:pet_id>/weights/", include("weights.urls")),
     path("api/pets/<int:pet_id>/access/", include("sharing.urls")),
     path("api/pets/<int:pet_id>/summary/", include("summary.urls")),
+    path("api/pets/<int:pet_id>/visits/", include("visits.urls")),
 
     #anything starting with api/pets/ -> chop that part off and continue looking in pets/urls.py.
     path("api/pets/", include("pets.urls")),

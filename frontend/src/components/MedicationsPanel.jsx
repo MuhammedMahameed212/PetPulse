@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { apiFetch, errorText } from "../api";
 import { showDate } from "../petAge";
-import { notifyRecordsChanged } from "../recordsChanged";
+import { notifyRecordsChanged, onRecordsChanged } from "../recordsChanged";
 import { announceDueChanged } from "../reminders";
 import { canChange, canEdit, canRecordCare } from "../sharing";
 import MedicationForm from "./MedicationForm";
@@ -41,6 +41,7 @@ export default function MedicationsPanel({ pet }) {
 
   useEffect(() => {
     load();
+    return onRecordsChanged(pet.id, load); // PET-11: a vet visit prescribed medicines
   }, [pet.id]);
 
   // AC4: tick today's dose, or undo your own tick; then show the server's state.
@@ -172,6 +173,7 @@ export default function MedicationsPanel({ pet }) {
                 <small>{period(med)}</small>
                 {!med.is_active && <small className="med-inactive">Not active today</small>}
                 {med.notes && <small>{med.notes}</small>}
+                {med.visit_date && <small>From the visit on {showDate(med.visit_date)}</small>}
               </div>
               {canChange(pet, med) && (
                 <div className="med-card-actions">

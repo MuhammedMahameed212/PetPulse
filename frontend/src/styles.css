@@ -1927,3 +1927,44 @@ button.shared-patient:focus-visible {
   margin: 0;
   color: var(--ink-2);
 }
+/* PET-11: vet visits — summary details, prescriptions and the form's prescription rows */
+.visit-details {
+  margin: 0.35rem 0 0;
+  display: grid;
+  gap: 0.3rem;
+}
+.visit-details dt {
+  font-weight: 600;
+  font-size: 0.85rem;
+}
+.visit-details dd {
+  margin: 0;
+  white-space: pre-line; /* keep the vet's line breaks */
+}
+.visit-rx-list {
+  margin: 0;
+  padding-left: 1.1rem;
+}
+.visit-hint {
+  margin: 0.5rem 0 0.25rem;
+  color: var(--ink-2);
+  font-size: 0.9rem;
+}
+.visit-rx {
+  border: 1px solid var(--rule);
+  border-radius: 14px;
+  padding: 0.75rem 1rem 1rem;
+  margin-top: 1rem;
+}
+.visit-rx legend {
+  font-weight: 600;
+  padding: 0 0.3rem;
+}
+.visit-rx-row {
+  padding: 0.75rem 0;
+  border-bottom: 1px dashed var(--rule);
+  margin-bottom: 0.75rem;
+}
+.visit-days {
+  max-width: 8rem;
+}

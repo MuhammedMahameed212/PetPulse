@@ -5,6 +5,7 @@ import { petAge, showDate } from "../petAge";
 import { isOwner, levelLabel, sharedBy } from "../sharing";
 import CarePanel from "./CarePanel";
 import MedicalFilePanel from "./MedicalFilePanel";
+import VisitsPanel from "./VisitsPanel";
 import MedicationsPanel from "./MedicationsPanel";
 import RemindersPanel from "./RemindersPanel";
 import SymptomsPanel from "./SymptomsPanel";
@@ -88,6 +89,7 @@ export default function PetProfile({ pet, onBack, onEdit, onDeleted, onPetChange
 
       {children}
       <MedicalFilePanel pet={pet} />
+      <VisitsPanel pet={pet} />
       <WeightPanel pet={pet} onWeightChanged={(weight_kg) => onPetChanged({ ...pet, weight_kg })} />
       <CarePanel pet={pet} />
       <MedicationsPanel pet={pet} />

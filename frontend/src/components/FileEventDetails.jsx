@@ -1,12 +1,13 @@
 import React, { useEffect, useState } from "react";
 import { apiFetch } from "../api";
 import { CATEGORY } from "../careNames";
+import { medLine } from "../glance";
 import { showDate, showDateTime } from "../petAge";
 import AttachmentView from "./AttachmentView";
 import { SEVERITY } from "./SymptomForm";
 
 // Each timeline section and the endpoint its records come from.
-const ENDPOINT = { care: "care", meds: "medications", symptoms: "symptoms", weight: "weights" };
+const ENDPOINT = { care: "care", meds: "medications", symptoms: "symptoms", weight: "weights", visits: "visits" };
 
 const DUE = { OVERDUE: "Overdue", DUE_SOON: "Due soon", UP_TO_DATE: "Up to date" };
 
@@ -28,6 +29,7 @@ function medicationRows(r) {
     ["Schedule", r.frequency === "DAILY" ? `Daily at ${r.dose_times.join(", ")}` : "As needed"],
     ["Course", r.end_date ? `${showDate(r.start_date)} – ${showDate(r.end_date)}` : `From ${showDate(r.start_date)}, ongoing`],
     ["Notes", r.notes],
+    ["Prescribed at", r.visit_date && `The visit on ${showDate(r.visit_date)}`],
   ];
 }
 
@@ -49,7 +51,19 @@ function weightRows(r) {
   ];
 }
 
-const ROWS = { care: careRows, meds: medicationRows, symptoms: symptomRows, weight: weightRows };
+function visitRows(r) {
+  return [
+    ["Visit date", showDate(r.visit_date)],
+    ["Reason", r.reason],
+    ["Diagnosis", r.diagnosis],
+    ["Treatment", r.treatment],
+    ["Recommendations", r.recommendations],
+    ["Prescribed", r.prescriptions.map(medLine).join("; ")],
+    ["Written by", r.author],
+  ];
+}
+
+const ROWS = { care: careRows, meds: medicationRows, symptoms: symptomRows, weight: weightRows, visits: visitRows };
 
 /** PET-19 (AC4): loads one event's record from its own endpoint and shows all of its details. */
 export default function FileEventDetails({ petId, item, onGone }) {

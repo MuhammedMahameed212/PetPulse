@@ -52,12 +52,13 @@ class MedicationSerializer(serializers.ModelSerializer):
     is_active = serializers.SerializerMethodField()
     today = serializers.SerializerMethodField()
     mine = serializers.SerializerMethodField()
+    visit_date = serializers.DateField(source="visit.visit_date", read_only=True, default=None)  # PET-11
 
     class Meta:
         model = Medication
         fields = [
             "id", "name", "dosage", "frequency", "dose_times", "start_date", "end_date",
-            "notes", "is_active", "today", "mine", "created_at", "updated_at",
+            "notes", "is_active", "today", "mine", "visit_date", "created_at", "updated_at",
         ]
         read_only_fields = ["id", "created_at", "updated_at"]
 

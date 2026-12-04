@@ -77,7 +77,7 @@ repository_structure:
       urls.py: /api/pets/ (GET, POST) and /api/pets/<id>/ (GET, PATCH, DELETE)
       tests.py: PET-1 (US-1) create/list/edit/delete, isolation, roles, validation, photo tests
     medications/:
-      models.py: Medication (pet FK, name, dosage, frequency, dose_times, start/end date, notes) + DoseLog (one given dose per scheduled slot)
+      models.py: Medication (pet FK, name, dosage, frequency, dose_times, start/end date, notes, optional visit FK from PET-11) + DoseLog (one given dose per scheduled slot)
       serializers.py: MedicationSerializer + DoseSerializer validation
       views.py: MedicationViewSet nested under a pet via accessible_pets; mark_dose / undo_dose actions; DueDosesView (/api/medications/due-doses/)
       due.py: due_doses(user, now) — today's daily doses whose time passed and aren't given, read live from the schedule (PET-5, US-4 AC3)
@@ -96,7 +96,7 @@ repository_structure:
       urls.py: /api/pets/<pet_id>/care/ (CRUD)
       tests.py: PET-3 (US-3) records, validation, due status, filter, author-only, access tests
     medical_file/:
-      timeline.py: build_timeline(pet) — one event per care record (GIVEN), medication (STARTED, ENDED once past) and symptom (NOTED, local time); newest first. One function per source
+      timeline.py: build_timeline(pet) — one event per care record (GIVEN), medication (STARTED, ENDED once past), symptom (NOTED, local time), weight (WEIGHED) and vet visit (VISITED); newest first. One function per source
       views.py: MedicalFileView, GET /api/pets/<pet_id>/medical-file/ (read-only, via accessible_pets)
       tests.py: PET-2 (US-2) sources, order, history, access tests
     reminders/:
@@ -116,6 +116,12 @@ repository_structure:
       summary.py: build_summary(pet, today) — PET-10 "At a glance": active medicines, care overdue/due within 30 days (not replaced), open symptoms, newest 5 timeline events; reuses care/status, Medication.is_active_on, build_timeline (PET-9 can reuse it)
       views.py: SummaryView, GET /api/pets/<pet_id>/summary/ (read-only, via accessible_pets)
       tests.py: PET-10 (US-10) each block's rule and access tests
+    visits/:
+      models.py: VetVisit (pet FK, visit_date, reason, diagnosis, treatment, recommendations, created_by); its prescriptions are Medication rows linked by Medication.visit (SET_NULL)
+      serializers.py: VisitSerializer (date not future / not before birth, one of diagnosis/treatment/recommendations, author line, mine) + PrescriptionLineSerializer (MedicationSerializer rules + days); create saves the visit and its medicines in one transaction; prescriptions on create only
+      views.py: VisitViewSet nested under a pet via accessible_pets; edit access writes; author-only edit/delete
+      urls.py: /api/pets/<pet_id>/visits/ (CRUD)
+      tests.py: PET-11 (US-11) visits, rules, author line, access, prescriptions → medicines, all-or-nothing, delete keeps medicines
   frontend/:
     vite.config.js: Dev server on :5173, proxies /api and /media -> 127.0.0.1:8000
     src/App.jsx: Auth state check (/api/auth/me/) + Landing / Auth / Role Dashboard routing
@@ -127,6 +133,7 @@ repository_structure:
     src/account.js: Account details form helpers (editableFields, formFrom, changedFields, needsPassword, clearError); tested in account.test.js
     src/sharing.js: Sharing labels and rules (LEVELS, levelLabel, personLabel, roleLabel, isOwner, canEdit, canRecordCare, canChange, sharedBy, splitPets); tested in sharing.test.js
     src/glance.js: At a glance lines (medLine, careLine with overdue in words, symptomLine); tested in glance.test.js
+    src/visits.js: Vet visit helpers (blankPrescription, prescriptionBody, lineErrors, visitDetails); tested in visits.test.js
     src/reminders.js: Reminder type/repeat labels, defaultDueAt, reminderStatus, doneBody, the petpulse:due-changed event; tested in reminders.test.js
     src/dueAlerts.js: Pure alert helpers (reminder/dose alert keys + kind, what's new, notification text); tested in dueAlerts.test.js
     src/dashboard.js: Owner dashboard rules (greeting, relativeDay, petStatus, nextUp); tested in dashboard.test.js
@@ -145,9 +152,9 @@ repository_structure:
       PetList.jsx: Pet cards (species band, "Shared by …" on others' pets, status line: overdue / next reminder), empty state, PetAvatar, SPECIES labels
       TodaySummary.jsx: Dashboard Today strip (doses due, overdue reminders, next up)
       PetForm.jsx: Shared add/edit pet form with photo picker
-      PetProfile.jsx: Pet page (backLabel + children slot for the vet portal, PET-10; species hero with one fact line and the pet's lazy 3D collar tag, edit + delete dialog + Sharing for the owner, "Shared by … · level" for others, medical file/care/medications/symptoms/reminders sections)
+      PetProfile.jsx: Pet page (backLabel + children slot for the vet portal, PET-10; species hero with one fact line and the pet's lazy 3D collar tag, edit + delete dialog + Sharing for the owner, "Shared by … · level" for others, medical file/vet visits/care/medications/symptoms/reminders sections)
       RecordSection.jsx: Pet-page section that opens/closes from its title (arrow; closed at first), or from a #<id>-section link (the details dialog's "Edit in" link); onOpen callback; wraps every pet-page panel
-      MedicationsPanel.jsx: Pet's medications list + today's doses (mark / undo)
+      MedicationsPanel.jsx: Pet's medications list + today's doses (mark / undo); "From the visit on …" for prescribed ones; reloads on recordsChanged
       MedicationForm.jsx: Add/edit medication form
       SymptomsPanel.jsx: Pet's symptom history + filter, resolve/reopen, delete, photo/video thumbnails
       SymptomForm.jsx: Add/edit symptom form with photo/video picker (saves the record, then uploads files one by one)
@@ -156,6 +163,8 @@ repository_structure:
       FileEventDetails.jsx: One timeline event's full details, fetched from the record's own endpoint (care, medications, symptoms + photos/video)
       CarePanel.jsx: Pet's vaccinations & treatments: coming up (due status, record next dose) + history with category filter
       CareForm.jsx: Add/edit vaccination or treatment form (name suggestions from careNames.js)
+      VisitsPanel.jsx: Pet's vet visits (newest first, author, details, prescribed medicines; add for edit access, edit/delete for the author)
+      VisitForm.jsx: Add/edit visit form; on add, prescription rows (each becomes a medicine), errors under each field and row
       RemindersPanel.jsx: Pet's reminders (Upcoming / History), Pending/Overdue/Done badges, mark-done dialog (when + note), edit, delete dialog
       ReminderForm.jsx: Add/edit reminder form (type, title, date+time, repeat, linked medicine for Medication)
       RemindersOverview.jsx: All-pets Reminders tab (Doses due / Overdue / Upcoming, enable notifications)
@@ -194,6 +203,7 @@ completed_work:
       - PET-21 (US-21): Sharing with family and caregivers (any account by email, VIEW / RECORD "record care" / EDIT, one Sharing section, Shared with me on the dashboard, buttons follow the level). Docs in docs/PET-21-family-sharing/
   - Milestone 4:
       - PET-10 (US-10): Vet opens a shared patient: At a glance (summary endpoint) + the owner's sections with buttons by level. Documents join with PET-7. Docs in docs/PET-10-vet-medical-file/
+      - PET-11 (US-11): Vet visit summaries (date, reason, diagnosis, treatment, recommendations, author) with prescriptions that become linked medicines in one save; Vet visits section, medical file events. Docs in docs/PET-11-visit-summary/
   - Owner dashboard + pet page refresh (Today strip, richer pet cards, pet hero, jump links, press/hover motion). Docs in docs/UI-owner-redesign/
   - Each user story's spec.md, plan.md and todo.md live in docs/PET-<n>-<slug>/
 
@@ -201,13 +211,13 @@ roadmap_milestones:
   - PET-24 (Milestone 1): Registration & Account Management (PET-15, PET-23, PET-22, PET-20 done)
   - PET-25 (Milestone 2): Pet Profile & Full Medical Management (PET-1, PET-4, PET-6, PET-3, PET-2, PET-5, PET-19, PET-18 done; PET-17, 12)
   - PET-26 (Milestone 3): Sharing Pet Info, Access Control & Summary Export (PET-16, PET-21 done; PET-9)
-  - PET-27 (Milestone 4): Veterinarian Collaboration & Consultations (PET-10 done; PET-11, 14)
+  - PET-27 (Milestone 4): Veterinarian Collaboration & Consultations (PET-10, PET-11 done; PET-14)
   - PET-28 (Milestone 5): Medical Documents, AI OCR & Nearby Clinics/Parks Map (PET-7, 8, 13)
 
 instructions_for_claude:
   commands:
-    backend_tests: ".venv/bin/python backend/manage.py test petpulse_core accounts pets medications symptoms care medical_file reminders weights sharing summary --verbosity=1"
-    backend_coverage: ".venv/bin/coverage run --rcfile=.coveragerc backend/manage.py test petpulse_core accounts pets medications symptoms care medical_file reminders weights sharing summary && .venv/bin/coverage report --rcfile=.coveragerc"
+    backend_tests: ".venv/bin/python backend/manage.py test petpulse_core accounts pets medications symptoms care medical_file reminders weights sharing summary visits --verbosity=1"
+    backend_coverage: ".venv/bin/coverage run --rcfile=.coveragerc backend/manage.py test petpulse_core accounts pets medications symptoms care medical_file reminders weights sharing summary visits && .venv/bin/coverage report --rcfile=.coveragerc"
     backend_check: ".venv/bin/python backend/manage.py check"
     frontend_tests: "cd frontend && npm test"
     frontend_build: "cd frontend && npm run build"

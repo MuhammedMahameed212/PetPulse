@@ -11,6 +11,7 @@ from medications.models import Medication
 from pets.models import Pet
 from pets.tests import make_user
 from symptoms.models import SymptomLog
+from visits.models import VetVisit
 from weights.models import WeightEntry
 
 LOCAL = ZoneInfo("Asia/Jerusalem")
@@ -141,6 +142,16 @@ class US2MedicalFileTests(MedicalFileTestCase):
 
     def test_empty_file(self):
         self.assertEqual(self.timeline(), [])
+
+    def test_vet_visit_is_an_event(self):
+        """PET-11: a visit is a VET_VISIT event titled with its reason, the diagnosis as detail."""
+        visit = VetVisit.objects.create(
+            pet=self.pet, visit_date=date(2026, 12, 3), reason="Limping", diagnosis="Mild sprain", created_by=self.owner,
+        )
+        self.assertEqual(self.timeline(), [{
+            "id": f"visits-{visit.id}-visited", "type": "VET_VISIT", "event": "VISITED", "date": "2026-12-03",
+            "time": None, "title": "Limping", "detail": "Mild sprain", "section": "visits", "record_id": visit.id,
+        }])
 
 
 class US2MedicalFileAccessTests(MedicalFileTestCase):

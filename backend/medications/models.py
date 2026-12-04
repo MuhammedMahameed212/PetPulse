@@ -21,6 +21,9 @@ class Medication(models.Model):
     start_date = models.DateField()
     end_date = models.DateField(null=True, blank=True)  # empty = ongoing
     notes = models.CharField(max_length=300, blank=True)
+    visit = models.ForeignKey(  # PET-11: the vet visit that prescribed it; the medicine stays if the visit is deleted
+        "visits.VetVisit", on_delete=models.SET_NULL, null=True, blank=True, related_name="prescriptions"
+    )
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, related_name="+"
     )
